@@ -50,8 +50,22 @@ To edit content, change `js/data.js` only. An exhibit fact can be a string or a 
 
 1. **Intro**, then **ENTER THE MUSEUM**.
 2. **Timeline cloud**: 41 years on a rotating sphere. Selecting a year opens its record. Suspicious years glitch red for a moment.
-3. After **5 distinct years**, the screen glitches and the mission appears. **INVESTIGATE** opens Room I, and from then on the museum map and journal stay available.
+3. After **5 distinct open years**, the screen glitches and the mission appears. **INVESTIGATE** opens Room I, and from then on the museum map and journal stay available.
 4. **Rooms I–IV**: open an exhibit, select one fact (a record line or an image detail), then **Pin as evidence** or **Report inconsistency**.
+
+### Era gating
+The museum opens one era at a time. Rooms I–IV hide 1, 2, 2 and 3 anomalies.
+
+- At the start, only Room I and the years 2006–2015 are open.
+- Confirming every anomaly in a room unseals the next room and its years. A toast appears: `ROOM II UNSEALED · 2016–2020 restored`.
+- Sealed years show a dashed outline in the cloud. Selecting one shows "SEALED RECORD", and it does not count toward the 5 years.
+- Sealed rooms, including direct `#room-3` URLs, show a sealed screen that points to the room still blocking them.
+- The state is derived from the confirmed anomalies, so a reset or "Begin again" seals everything again.
+
+### Investigation aids
+- **Room counter**: the room header shows "Anomalies hidden in this room: x/y found".
+- **Cross-reference years**: years in an exhibit's description, in the selected fact and in hints are buttons. Clicking one shows that year's official timeline entry inside the exhibit. This lookup works for sealed years too, because records may quote the archive. Only the cloud is sealed.
+- **Archive hint**: a "Request archive hint" button in every exhibit. Anomalous exhibits give a clue (see the answer key). Normal ones say "No discrepancies flagged in this record." Hints used are counted in the journal.
    - A correct report: red flash, toast `ANOMALY CONFIRMED — n/8`, and a red marker on the card.
    - A wrong report: `ARCHIVE CHECK: record consistent with the official timeline.` and `falseReports + 1`.
 5. **Journal**: progress, discovered anomalies (codename + note, click to reopen), `???` slots, pinned evidence, suspicious exhibitions, and reset with an in-page confirm.
@@ -70,6 +84,19 @@ To edit content, change `js/data.js` only. An exhibit fact can be a string or a 
 | 7 | ROOM SIX | IV · *Architect's Blueprint (approved 2045)* | **Room VI: Restoration Lab — sealed, staff only (MNEMOS)** | The museum map only lists 5 spaces (I–IV + Archive). |
 | 8 | OBSERVER | IV · *Classified File K-31* | **Observed: …examined N exhibits and filed N unverified reports** *or* **Predicted: …will open this file at HH:MM** | "Filed: 14 February 2031", yet it describes this visit live and predicts the current time. Timeline 2031: "Project MNEMOS is founded…" |
 
+Archive hints (`hints` table in `js/data.js`):
+
+| # | Hint |
+|---|---|
+| 1 | "That glowing slate on the table. The first consumer holo-slate appears on the 2038 record." |
+| 2 | "Can the dead give speeches? Compare her keynote with the 2041 record." |
+| 3 | "When was the first prototype really unveiled? See 2029." |
+| 4 | "Look at him twice. Does he stay the same?" |
+| 5 | "Compare every date with the day the doors opened." |
+| 6 | "Check your badge in the top bar, then check the log." |
+| 7 | "Count the rooms on this plan, then on the museum map." |
+| 8 | "A file from 2031 cannot know what you are doing today." |
+
 Normal exhibits (all their facts are consistent): First Smartphone Display (2007), Letter from a Young Coder (2011), The Crowdfunded Art Wall (2013, with 2 image details), Open-Source Music Generator (2016), Lockdown Concert Stream (2020), The Climate Choir (2026), The Handmade-Book Renaissance (2028), The Orbital Garden (2035), First Consumer Holo-slate (2038).
 
 Suspicious timeline years (red glitch on selection): 2006, 2019, 2029, 2031, 2033 (`[RECORD UNDER RESTORATION]`, flickering), 2038, 2041, 2042, 2045, 2046.
@@ -84,4 +111,4 @@ In 2031 the Kade Foundation (founder Aurel Kade) launched **Project MNEMOS**, an
 - Modals, the drawer and dialogs hold focus (`inert` plus a Tab trap) and give it back when they close.
 - `prefers-reduced-motion`: no cloud auto-rotation, no typing or corruption animations, a static background.
 - Responsive down to 360px. The year panel becomes a bottom sheet, and the exhibit modal a full-width sheet.
-- Tested in Chrome: full journey (all 8 reports, a wrong report, the portrait's 2-view rule, journal, archive, Begin again with the visit counter going from 7 to 8), keyboard-only play, 375px and 360px layouts, `file://`, an iframe, and blocked storage. There were no console errors.
+- Tested in Chrome: full journey (era gating, all 8 reports, a wrong report, the portrait's 2-view rule, hints, cross-references, journal, archive, Begin again with the visit counter going from 7 to 8), keyboard-only play including hints and cross-references, 375px and 360px layouts, `file://`, an iframe, and blocked storage. There were no console errors.

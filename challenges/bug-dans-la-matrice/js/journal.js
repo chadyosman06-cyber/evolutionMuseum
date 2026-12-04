@@ -54,7 +54,13 @@
       '<section class="jsec">' +
       '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + req + '" aria-valuenow="' + n + '" aria-label="Anomalies confirmed">' +
       '<div class="progress__bar" style="width:' + pct + '%"></div></div>' +
-      '<p class="mono jstat">' + n + '/' + req + ' anomalies confirmed · ' + st.examined.length + ' exhibits examined · ' + st.falseReports + ' unverified reports</p>' +
+      '<p class="mono jstat">' + n + '/' + req + ' anomalies confirmed · ' + st.examined.length + ' exhibits examined · ' + st.falseReports + ' unverified reports · ' +
+      st.hintsUsed.length + ' hint' + (st.hintsUsed.length === 1 ? '' : 's') + ' used</p>' +
+      '<ul class="jrooms">' + M.data.rooms.filter(function (r) { return r.id !== 'archive'; }).map(function (r) {
+        var p = M.state.roomProgress(r.id), open = M.state.isRoomOpen(r.id), done = p.found === p.total;
+        return '<li class="jroom' + (done ? ' is-done' : '') + (open ? '' : ' is-sealed') + '">' +
+          '<span class="jroom__num">' + r.numeral + '</span><span class="mono">' + (open ? p.found + '/' + p.total : 'sealed') + '</span></li>';
+      }).join('') + '</ul>' +
       '</section>' +
       '<section class="jsec"><h3 class="jsec__h mono">Discovered anomalies</h3><ul class="jlist">' + foundHTML + slots + '</ul></section>' +
       '<section class="jsec"><h3 class="jsec__h mono">Evidence pinned</h3>' +

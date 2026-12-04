@@ -20,7 +20,8 @@
       echoSeen: false,
       loopCount: 0,
       archiveUnlocked: false,
-      archiveSeen: false     // the reveal sequence has already played once this loop
+      archiveSeen: false,    // the reveal sequence has already played once this loop
+      hintsUsed: []          // exhibit ids whose archive hint was requested
     };
   }
 
@@ -46,6 +47,7 @@
     d.loopCount = num(raw.loopCount);
     d.archiveUnlocked = raw.archiveUnlocked === true;
     d.archiveSeen = raw.archiveSeen === true;
+    d.hintsUsed = uniq(arr(raw.hintsUsed, function (id) { return isStr(id) && !!M.data.exhibit(id); }));
     return d;
   }
 
@@ -100,6 +102,42 @@
     exhibitFound: function (exhibitId) {
       var a = M.data.anomalyFor(exhibitId);
       return !!a && state.found.indexOf(a.id) !== -1;
+    },
+
+    /* ── era gating: era k+1 opens when every anomaly of room k is confirmed ── */
+    roomProgress: function (roomId) {
+      var total = 0, found = 0;
+      M.data.anomalies.forEach(function (a) {
+        var ex = M.data.exhibit(a.exhibitId);
+        if (!ex || ex.room !== roomId) return;
+        total++;
+        if (state.found.indexOf(a.id) !== -1) found++;
+      });
+      return { found: found, total: total };
+    },
+    /* Highest open era, 1–4 (era n = room-n). */
+    openEra: function () {
+      var era = 1;
+      while (era < 4) {
+        var p = M.state.roomProgress('room-' + era);
+        if (p.found < p.total) break;
+        era++;
+      }
+      return era;
+    },
+    eraIndex: function (roomId) {
+      var m = /^room-(\d)$/.exec(roomId || '');
+      return m ? Number(m[1]) : 0;
+    },
+    isRoomOpen: function (roomId) {
+      var i = M.state.eraIndex(roomId);
+      return i > 0 && i <= M.state.openEra();
+    },
+    isYearOpen: function (year) { return M.state.isRoomOpen(M.data.roomForYear(year)); },
+    /* The room whose anomalies keep `roomId` sealed. */
+    blockingRoom: function (roomId) {
+      var i = M.state.eraIndex(roomId);
+      return i > 1 ? 'room-' + Math.min(i - 1, M.state.openEra()) : null;
     }
   };
 })();

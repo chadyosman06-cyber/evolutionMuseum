@@ -297,6 +297,22 @@
     }
   ];
 
+  /* Archive hints ("Request archive hint" in the exhibit modal).
+   * Years written here become clickable cross-references. Exhibits without
+   * a hint answer with DEFAULT_HINT. */
+  var DEFAULT_HINT = 'No discrepancies flagged in this record.';
+  var hints = {
+    cafe: 'That glowing slate on the table. The first consumer holo-slate appears on the 2038 record.',
+    portrait: 'Look at him twice. Does he stay the same?',
+    echo: 'Check your badge in the top bar, then check the log.',
+    morel: 'Can the dead give speeches? Compare her keynote with the 2041 record.',
+    sketchpad: 'When was the first prototype really unveiled? See 2029.',
+    guestbook: 'Compare every date with the day the doors opened.',
+    blueprint: 'Count the rooms on this plan, then on the museum map.',
+    k31: 'A file from 2031 cannot know what you are doing today.'
+  };
+  exhibits.forEach(function (e) { e.hint = hints[e.id] || DEFAULT_HINT; });
+
   var anomalies = [
     {
       id: 'a1', codename: 'ANACHRONISM', exhibitId: 'cafe', correctFacts: ['device'],
@@ -353,6 +369,7 @@
   M.data = {
     rooms: rooms, years: years, exhibits: exhibits, anomalies: anomalies, archive: archive,
     roomForYear: roomForYear,
+    year: function (y) { for (var i = 0; i < years.length; i++) if (years[i].year === y) return years[i]; return null; },
     room: function (id) { for (var i = 0; i < rooms.length; i++) if (rooms[i].id === id) return rooms[i]; return null; },
     exhibit: function (id) { for (var i = 0; i < exhibits.length; i++) if (exhibits[i].id === id) return exhibits[i]; return null; },
     anomalyFor: function (exhibitId) { for (var i = 0; i < anomalies.length; i++) if (anomalies[i].exhibitId === exhibitId) return anomalies[i]; return null; },

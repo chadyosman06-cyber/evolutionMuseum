@@ -179,7 +179,24 @@
   }
 
   /* ─────────────── room view ─────────────── */
-  var roomScreen, modal, modalOpenFor = null, selectedFact = null, releaseModal = null, pendingOpen = null, lastTrigger = null;
+  var roomScreen, modal, modalOpenFor = null, selectedFact = null, releaseModal = null, pendingOpen = null, lastTrigger = null, xrefYear = null;
+
+  /* Years 2006–2046 inside a text become cross-reference buttons (never inside another button). */
+  var YEAR_RE = /\b(20[0-4]\d)\b/g;
+  function linkYears(text) {
+    return esc(text).replace(YEAR_RE, function (m) {
+      var y = Number(m);
+      if (y < 2006 || y > 2046) return m;
+      return '<button type="button" class="yref mono" data-year="' + y + '" aria-pressed="' + (xrefYear === y) + '" aria-label="Cross-check ' + y + ' in the official timeline">' + y + '</button>';
+    });
+  }
+  function xrefHTML() {
+    if (!xrefYear) return '';
+    var y = M.data.year(xrefYear);
+    if (!y) return '';
+    return '<div class="xref" role="status"><p class="xref__head mono">OFFICIAL TIMELINE · ' + y.year + '</p>' +
+      '<p class="xref__text' + (y.restoring ? ' is-restoring' : '') + '">' + esc(y.event) + '</p></div>';
+  }
 
   function cardHTML(ex, st) {
     var found = M.state.exhibitFound(ex.id);
@@ -198,10 +215,31 @@
       '</button></li>';
   }
 
+  function counterText(roomId) {
+    var p = M.state.roomProgress(roomId);
+    return 'Anomalies hidden in this room: ' + p.found + '/' + p.total + ' found';
+  }
+
+  function renderSealed(room) {
+    var blocker = M.data.room(M.state.blockingRoom(room.id));
+    var p = M.state.roomProgress(blocker.id), left = p.total - p.found;
+    roomScreen.innerHTML =
+      '<div class="sealed">' +
+      '<p class="eyebrow mono">Room ' + room.numeral + ' · ' + room.from + '–' + room.to + '</p>' +
+      '<h1 class="room__title" tabindex="-1">' + esc(room.title) + '</h1>' +
+      '<p class="sealed__stamp mono">ROOM ' + room.numeral + ' · SEALED</p>' +
+      '<p class="room__intro">This wing is closed while its records are being restored. Confirm the remaining ' + left + ' ' + (left === 1 ? 'anomaly' : 'anomalies') +
+      ' in Room ' + blocker.numeral + ' (' + esc(blocker.title) + ') to unseal it.</p>' +
+      '<div class="archive__actions"><a class="btn btn--primary" href="#' + blocker.id + '">Go to Room ' + blocker.numeral + '</a>' +
+      '<a class="btn btn--ghost" href="#timeline">Back to the timeline</a></div></div>';
+    roomScreen.setAttribute('data-room', room.id);
+  }
+
   function renderRoom(roomId) {
     var room = M.data.room(roomId), st = M.state.get();
+    if (!M.state.isRoomOpen(roomId)) { pendingOpen = null; renderSealed(room); return; }
     var list = M.data.exhibits.filter(function (e) { return e.room === roomId; });
-    var back = st.investigationUnlocked ? '' :
+    var back = st.investigationUnlocked ? '<p class="room__count mono" aria-live="polite">' + counterText(roomId) + '</p>' :
       '<p class="room__notice">Orientation mode. Investigation tools are offline. <a class="link" href="#timeline">Return to the timeline</a></p>';
     roomScreen.innerHTML =
       '<header class="room__head">' +
@@ -223,6 +261,8 @@
     var st = M.state.get();
     var ul = roomScreen.querySelector('.grid');
     if (!ul) return;
+    var count = roomScreen.querySelector('.room__count');
+    if (count) count.textContent = counterText(id);
     var focusedId = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-exhibit');
     ul.innerHTML = M.data.exhibits.filter(function (e) { return e.room === id; }).map(function (e) { return cardHTML(e, st); }).join('');
     if (focusedId) { var b = ul.querySelector('[data-exhibit="' + focusedId + '"]'); if (b) b.focus(); }
@@ -240,6 +280,7 @@
       if (ex.onFirstOpen && !s.echoSeen) { s.echoSeen = true; firstEcho = true; }
     }, { type: 'examine', exhibitId: id });
     modalOpenFor = id;
+    xrefYear = null;
     selectedFact = opts && opts.factId ? opts.factId : null;
     renderModal({ initial: true });
     modal.hidden = false;
@@ -290,13 +331,20 @@
     }).join('');
 
     var pinnedSel = sel && M.state.hasEvidence(ex.id, sel.id);
+    var hinted = st.hintsUsed.indexOf(ex.id) !== -1;
+    var selYears = sel ? (String(sel.value).match(YEAR_RE) || []).filter(function (y, i, a) { return a.indexOf(y) === i && +y >= 2006 && +y <= 2046; }) : [];
     var actions = active
       ? '<div class="inspect">' +
         '<p class="inspect__sel mono" aria-live="polite">' + (sel ? 'Selected: <strong>' + esc(sel.label) + '</strong> — ' + esc(sel.value) : (spots.length ? 'Select a record line or a detail in the image.' : 'Select a record line to inspect it.')) + '</p>' +
+        (selYears.length ? '<p class="inspect__xcheck mono">Cross-check: ' + linkYears(selYears.join(' ')) + '</p>' : '') +
+        xrefHTML() +
         '<div class="inspect__actions">' +
         '<button type="button" class="btn btn--ghost" data-action="pin"' + (sel ? '' : ' disabled') + '>' + (pinnedSel ? 'Unpin evidence' : 'Pin as evidence') + '</button>' +
         '<button type="button" class="btn btn--alert" data-action="report"' + (sel ? '' : ' disabled') + '>Report inconsistency</button>' +
-        '</div><p class="inspect__result mono" role="status" aria-live="polite"></p></div>'
+        '<button type="button" class="btn btn--ghost btn--hint" data-action="hint"' + (hinted ? ' aria-expanded="true"' : ' aria-expanded="false"') + '>' + (hinted ? 'Archive hint' : 'Request archive hint') + '</button>' +
+        '</div>' +
+        (hinted ? '<p class="hint mono"><span class="hint__label">HINT</span> ' + linkYears(ex.hint) + '</p>' : '') +
+        '<p class="inspect__result mono" role="status" aria-live="polite"></p></div>'
       : '<p class="inspect__offline mono">Investigation tools offline. Explore the timeline first.</p>';
 
     var body = modal.querySelector('.modal__body');
@@ -307,7 +355,7 @@
       '<div class="modal__info">' +
       '<p class="eyebrow mono">' + ex.year + ' · ' + TYPE_LABEL[ex.type] + ' · Room ' + room.numeral + '</p>' +
       '<h2 class="modal__title" id="modalTitle">' + esc(ex.title) + '</h2>' +
-      '<p class="modal__desc">' + esc(ex.description) + '</p>' +
+      '<p class="modal__desc">' + (active ? linkYears(ex.description) : esc(ex.description)) + '</p>' +
       '<h3 class="record__head mono">ARCHIVE RECORD</h3>' +
       '<ul class="record">' + factRows + '</ul>' +
       (spots.length && active ? '<p class="record__hint mono">+ ' + spots.length + ' details marked in the image</p>' : '') +
@@ -329,6 +377,25 @@
     renderModal({});
     var b = modal.querySelector('[data-fact="' + factId + '"]');
     if (b) b.focus();
+  }
+
+  /* Show / hide the official timeline entry for a year quoted in the exhibit. */
+  function toggleXref(year, zone) {
+    xrefYear = xrefYear === year ? null : year;
+    var zoneClass = zone ? zone.className.split(' ')[0] : null;
+    renderModal({});
+    var scope = zoneClass ? modal.querySelector('.' + zoneClass) : modal;
+    var b = (scope || modal).querySelector('.yref[data-year="' + year + '"]');
+    if (b) b.focus();
+  }
+
+  function requestHint() {
+    var id = modalOpenFor;
+    if (M.state.get().hintsUsed.indexOf(id) === -1) {
+      M.state.update(function (s) { s.hintsUsed.push(id); }, { type: 'hint', exhibitId: id });
+    }
+    renderModal({});
+    var b = modal.querySelector('[data-action="hint"]'); if (b) b.focus();
   }
 
   function togglePin() {
@@ -365,10 +432,18 @@
       return;
     }
 
+    var eraBefore = M.state.openEra();
     M.state.update(function (s) { s.found.push(an.id); }, { type: 'found', anomalyId: an.id });
     var n = M.state.get().found.length, req = M.config.REQUIRED_ANOMALIES;
+    var eraAfter = M.state.openEra();
     M.fx.redFlash();
     M.ui.toast('ANOMALY CONFIRMED — ' + n + '/' + req, { tone: 'alert', duration: 3600 });
+    if (eraAfter > eraBefore) {
+      var nr = M.data.room('room-' + eraAfter);
+      setTimeout(function () {
+        M.ui.toast('ROOM ' + nr.numeral + ' UNSEALED · ' + nr.from + '–' + nr.to + ' restored', { tone: 'info', duration: 4200 });
+      }, 900);
+    }
     renderModal({});
     setResult('ANOMALY CONFIRMED · ' + an.codename + ' · logged in your journal.', 'alert');
     var rb = modal.querySelector('[data-action="report"]'); if (rb) rb.focus();
@@ -480,12 +555,15 @@
       });
       modal.addEventListener('click', function (e) {
         if (e.target === modal || e.target.closest('.modal__close')) { closeExhibit(); return; }
+        var yr = e.target.closest('.yref');
+        if (yr) { toggleXref(Number(yr.getAttribute('data-year')), yr.closest('.modal__desc, .inspect__xcheck, .hint')); return; }
         var f = e.target.closest('[data-fact]');
         if (f) { selectFact(f.getAttribute('data-fact')); return; }
         var a = e.target.closest('[data-action]');
         if (!a) return;
         if (a.getAttribute('data-action') === 'pin') togglePin();
         if (a.getAttribute('data-action') === 'report') report();
+        if (a.getAttribute('data-action') === 'hint') requestHint();
       });
       archiveScreen.addEventListener('click', function (e) {
         var a = e.target.closest('[data-action="begin-again"]');

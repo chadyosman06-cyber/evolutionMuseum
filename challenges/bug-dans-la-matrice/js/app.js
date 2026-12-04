@@ -162,6 +162,7 @@
     if (ov.hidden) return;
     ov.classList.remove('is-open');
     ov.hidden = true;
+    ov.querySelector('[data-action="investigate"]').hidden = true;
     if (triggerRelease) { triggerRelease(); triggerRelease = null; }
     triggering = false;
   }
@@ -176,10 +177,13 @@
       if (r.id === 'archive') {
         return { href: '#archive', num: r.numeral, label: st.archiveUnlocked ? r.title : 'ACCESS DENIED — ' + n + '/' + req + ' anomalies', locked: !st.archiveUnlocked };
       }
+      if (!M.state.isRoomOpen(r.id)) {
+        return { href: '#' + r.id, num: r.numeral, label: 'Sealed', locked: true, aria: 'Room ' + r.numeral + ', ' + r.title + ', sealed' };
+      }
       return { href: '#' + r.id, num: r.numeral, label: r.title };
     }));
     nav.querySelector('ul').innerHTML = items.map(function (it) {
-      return '<li><a class="navlink' + (it.locked ? ' is-locked' : '') + '" href="' + it.href + '">' +
+      return '<li><a class="navlink' + (it.locked ? ' is-locked' : '') + '" href="' + it.href + '"' + (it.aria ? ' aria-label="' + it.aria + '"' : '') + '>' +
         (it.num ? '<span class="navlink__num">' + it.num + '</span>' : '') + '<span class="navlink__label">' + it.label + '</span></a></li>';
     }).join('');
     markNav();

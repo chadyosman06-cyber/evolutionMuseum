@@ -77,7 +77,7 @@
       var scale = 0.5 + depth * 0.62;
       var isSel = selected === p.data.year;
       var isFocus = p.el === document.activeElement;
-      var op = isSel || isFocus ? 1 : 0.22 + depth * 0.78;
+      var op = isSel || isFocus ? 1 : (0.22 + depth * 0.78) * (p.sealed ? 0.55 : 1);
       var blur = isSel || isFocus || depth > 0.5 ? 0 : (0.5 - depth) * 4;
       var sx = cx + x1 * rx * persp;
       var sy = cy + y1 * ry * persp;
@@ -124,20 +124,43 @@
     var d = p.data, room = M.data.room(d.room);
     var yEl = panel.querySelector('[data-yp="year"]');
     var eEl = panel.querySelector('[data-yp="event"]');
+    var rEl = panel.querySelector('[data-yp="room"]');
+    var open = panel.querySelector('[data-yp="open"]');
+    var st = M.state.get();
+    clearInterval(glitchTimer);
+    yEl.classList.remove('is-glitch');
     yEl.textContent = String(d.year);
+    panel.classList.toggle('is-sealed', p.sealed);
+
+    if (p.sealed) {
+      // Sealed era: no record, no glitch, does not count as explored.
+      var blocker = M.data.room(M.state.blockingRoom(d.room));
+      eEl.textContent = 'SEALED RECORD';
+      eEl.classList.remove('is-restoring');
+      rEl.textContent = 'Unsealed when Room ' + blocker.numeral + ' (' + blocker.title + ') is fully investigated.';
+      if (st.investigationUnlocked) {
+        open.textContent = 'Go to Room ' + blocker.numeral;
+        open.setAttribute('data-room', blocker.id);
+        open.setAttribute('aria-label', 'Go to Room ' + blocker.numeral + ', ' + blocker.title);
+      } else {
+        open.textContent = 'Close';
+        open.setAttribute('data-room', '');
+        open.setAttribute('aria-label', 'Close sealed record');
+      }
+      showPanel();
+      if (opts && opts.focusPanel) open.focus();
+      return;
+    }
+
     if (d.suspicious) glitchYear(yEl, String(d.year));
     eEl.textContent = d.event;
     eEl.classList.toggle('is-restoring', d.restoring);
-    panel.querySelector('[data-yp="room"]').textContent = 'Room ' + room.numeral + ' · ' + room.title + ' (' + room.from + '–' + room.to + ')';
-    var open = panel.querySelector('[data-yp="open"]');
+    rEl.textContent = 'Room ' + room.numeral + ' · ' + room.title + ' (' + room.from + '–' + room.to + ')';
+    open.textContent = 'Open exhibition';
     open.setAttribute('data-room', d.room);
     open.setAttribute('aria-label', 'Open exhibition: Room ' + room.numeral + ', ' + room.title);
-    if (panel.hidden) {
-      panel.hidden = false;
-      requestAnimationFrame(function () { panel.classList.add('is-open'); });
-    }
+    showPanel();
 
-    var st = M.state.get();
     if (st.visitedYears.indexOf(year) === -1) {
       M.state.update(function (s) { s.visitedYears.push(year); }, { type: 'year' });
     }
@@ -148,6 +171,22 @@
       triggerTimer = setTimeout(function () { if (running) M.app.triggerInvestigation(); }, 1100);
     }
     if (opts && opts.focusPanel) panel.querySelector('[data-yp="open"]').focus();
+  }
+
+  function showPanel() {
+    if (!panel.hidden) return;
+    panel.hidden = false;
+    requestAnimationFrame(function () { panel.classList.add('is-open'); });
+  }
+
+  /* Mark years outside the open era as sealed (live: called on every state change). */
+  function refreshSealed() {
+    points.forEach(function (p) {
+      p.sealed = !M.state.isYearOpen(p.data.year);
+      p.el.classList.toggle('is-sealed', p.sealed);
+      p.el.setAttribute('aria-label', 'Year ' + p.data.year + (p.sealed ? ', sealed' : ''));
+    });
+    if (!running) render();
   }
 
   function closePanel(returnFocus) {
@@ -165,10 +204,12 @@
 
   function updateHint() {
     var st = M.state.get();
+    var era = M.state.openEra(), last = M.data.room('room-' + era);
+    var openText = ' · Open era: 2006–' + last.to;
     if (!st.investigationUnlocked) {
-      hint.textContent = 'Archives explored: ' + Math.min(st.visitedYears.length, M.config.REQUIRED_YEARS) + '/' + M.config.REQUIRED_YEARS;
+      hint.textContent = 'Archives explored: ' + Math.min(st.visitedYears.length, M.config.REQUIRED_YEARS) + '/' + M.config.REQUIRED_YEARS + openText;
     } else {
-      hint.textContent = 'Timeline records consulted: ' + st.visitedYears.length + '/' + M.data.years.length;
+      hint.textContent = 'Timeline records consulted: ' + st.visitedYears.length + '/' + M.data.years.length + openText;
     }
   }
 
@@ -185,6 +226,7 @@
       panel = document.getElementById('yearPanel');
       hint = document.getElementById('tlHint');
       build();
+      refreshSealed();
       measure();
       render();
       updateHint();
@@ -209,13 +251,18 @@
 
       panel.querySelector('[data-yp="close"]').addEventListener('click', function () { closePanel(true); });
       panel.querySelector('[data-yp="open"]').addEventListener('click', function () {
-        location.hash = '#' + this.getAttribute('data-room');
+        var r = this.getAttribute('data-room');
+        if (r) location.hash = '#' + r; else closePanel(true);
       });
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && running && !panel.hidden && !M.ui.overlayOpen()) closePanel(true);
       });
       window.addEventListener('resize', function () { measure(); if (!running) render(); });
-      M.state.on(function (s, c) { if (c.type === 'reset') { closePanel(false); } updateHint(); });
+      M.state.on(function (s, c) {
+        if (c.type === 'reset') closePanel(false);
+        if (c.type === 'reset' || c.type === 'found') refreshSealed();
+        updateHint();
+      });
     },
     start: function () {
       if (running) return;

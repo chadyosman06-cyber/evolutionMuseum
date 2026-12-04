@@ -440,6 +440,45 @@ button.jitem:hover { border-color: var(--line-strong); background: rgba(34, 166,
 .archive__bye { font-family: var(--f-mono); color: var(--cyan); letter-spacing: 0.08em; }
 .archive__skip { margin-top: 8px; }
 
+/* ───────────── era gating + investigation aids ───────────── */
+.year.is-sealed { border-style: dashed; border-color: rgba(234, 246, 255, 0.18); background: rgba(9, 15, 28, 0.55); color: var(--text-faint); box-shadow: none; }
+.year.is-sealed:hover, .year.is-sealed:focus-visible { background: rgba(234, 246, 255, 0.08); border-color: var(--text-faint); box-shadow: none; }
+.year.is-sealed.is-selected { background: rgba(234, 246, 255, 0.14); color: var(--text); border-color: var(--text-dim); box-shadow: none; }
+.year-panel.is-sealed .year-panel__year { color: var(--text-faint); }
+.year-panel.is-sealed .year-panel__event { font-family: var(--f-mono); letter-spacing: 0.16em; color: var(--text-dim); }
+
+.room__count { font-size: 0.8rem; color: var(--cyan); border-left: 2px solid var(--cyan); padding-left: 12px; }
+.sealed { max-width: 640px; display: grid; gap: 16px; justify-items: start; padding-top: 20px; }
+.sealed__stamp {
+  font-size: clamp(1rem, 3vw, 1.3rem); letter-spacing: 0.18em; color: var(--text-dim);
+  border: 1px dashed var(--text-faint); padding: 8px 14px; border-radius: 6px;
+}
+
+.yref {
+  display: inline; padding: 0 5px; margin: 0 1px; min-height: 0;
+  border: 1px solid var(--line-strong); border-radius: 5px; background: rgba(34, 166, 213, 0.1);
+  color: var(--cyan); font-size: 0.92em; cursor: pointer; line-height: 1.5;
+  transition: background 0.2s, border-color 0.2s;
+}
+.yref:hover { background: rgba(34, 166, 213, 0.22); border-color: var(--cyan); }
+.yref[aria-pressed="true"] { background: var(--cyan); color: #04111d; border-color: var(--cyan); }
+.modal__desc .yref { font-family: var(--f-mono); font-size: 0.85em; }
+.inspect__xcheck { font-size: 0.75rem; color: var(--text-faint); }
+.inspect__xcheck .yref { padding: 4px 10px; margin-left: 4px; }
+.xref { border: 1px solid var(--line-strong); border-left: 3px solid var(--cyan); border-radius: 8px; padding: 10px 12px; background: rgba(34, 166, 213, 0.07); display: grid; gap: 4px; }
+.xref__head { font-size: 0.68rem; letter-spacing: 0.18em; color: var(--cyan); }
+.xref__text { font-size: 0.92rem; }
+.xref__text.is-restoring { font-family: var(--f-mono); animation: flicker 2.4s steps(1) infinite; }
+.hint { font-size: 0.8rem; line-height: 1.6; padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--line-strong); color: var(--text); }
+.hint__label { color: var(--cyan); letter-spacing: 0.18em; margin-right: 6px; }
+
+.jrooms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.jroom { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 0.74rem; color: var(--text-dim); }
+.jroom__num { font-family: var(--f-title); font-size: 1rem; color: var(--cyan); }
+.jroom.is-done { border-color: rgba(255, 69, 69, 0.4); color: var(--alert); }
+.jroom.is-sealed { border-style: dashed; color: var(--text-faint); }
+.jroom.is-sealed .jroom__num { color: var(--text-faint); }
+
 /* ───────────── glitch effects ───────────── */
 .fx-glitch main, .fx-glitch .topbar { animation: glitch-shift 0.16s steps(2) infinite; }
 .fx-glitch .scanlines { background: repeating-linear-gradient(to bottom, rgba(255, 69, 69, 0.12) 0 2px, transparent 2px 5px, rgba(34, 166, 213, 0.12) 5px 6px, transparent 6px 9px); mix-blend-mode: screen; }
