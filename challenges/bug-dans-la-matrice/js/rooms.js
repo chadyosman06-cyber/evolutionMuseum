@@ -239,8 +239,11 @@
     var room = M.data.room(roomId), st = M.state.get();
     if (!M.state.isRoomOpen(roomId)) { pendingOpen = null; renderSealed(room); return; }
     var list = M.data.exhibits.filter(function (e) { return e.room === roomId; });
+    var ready = st.visitedYears.length >= M.config.REQUIRED_YEARS;
     var back = st.investigationUnlocked ? '<p class="room__count mono" aria-live="polite">' + counterText(roomId) + '</p>' :
-      '<p class="room__notice">Orientation mode. Investigation tools are offline. <a class="link" href="#timeline">Return to the timeline</a></p>';
+      ready
+        ? '<p class="room__notice">Orientation mode. <a class="link" href="#timeline">Return to the timeline</a>: the archive has something to tell you.</p>'
+        : '<p class="room__notice">Orientation mode. Investigation tools are offline. <a class="link" href="#timeline">Return to the timeline</a></p>';
     roomScreen.innerHTML =
       '<header class="room__head">' +
       '<p class="eyebrow mono">Room ' + room.numeral + ' · ' + room.from + '–' + room.to + '</p>' +
@@ -277,7 +280,8 @@
     M.state.update(function (s) {
       if (s.examined.indexOf(id) === -1) s.examined.push(id);
       if (id === 'portrait') s.portraitViews++;
-      if (ex.onFirstOpen && !s.echoSeen) { s.echoSeen = true; firstEcho = true; }
+      // the "already discovered" toast is part of the investigation: never spend it in orientation mode
+      if (ex.onFirstOpen && !s.echoSeen && s.investigationUnlocked) { s.echoSeen = true; firstEcho = true; }
     }, { type: 'examine', exhibitId: id });
     modalOpenFor = id;
     xrefYear = null;

@@ -11,6 +11,7 @@
   var angle = 0.6, targetAngle = null, tilt = 0, yaw = 0, ptrX = 0, ptrY = 0;
   var hoverPause = false, focusPause = false, selected = null, glitchTimer = 0, triggerTimer = 0;
   var rx = 300, ry = 200, cx = 0, cy = 0;
+  var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   function reduced() { return M.reducedMotion(); }
 
@@ -78,13 +79,19 @@
       var isSel = selected === p.data.year;
       var isFocus = p.el === document.activeElement;
       var op = isSel || isFocus ? 1 : (0.22 + depth * 0.78) * (p.sealed ? 0.55 : 1);
-      var blur = isSel || isFocus || depth > 0.5 ? 0 : (0.5 - depth) * 4;
+      // Blur is a repaint, not a compositor property: use 3 fixed steps so it only changes when a year
+      // crosses a depth band, and skip it entirely on touch devices (usually weaker GPUs).
+      var blurStep = isSel || isFocus || depth > 0.4 || coarse ? 0 : depth > 0.2 ? 1 : 2;
       var sx = cx + x1 * rx * persp;
       var sy = cy + y1 * ry * persp;
-      p.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + (isSel ? Math.max(scale, 1.15) : scale).toFixed(3) + ')';
-      p.el.style.opacity = op.toFixed(3);
-      p.el.style.filter = blur > 0.15 ? 'blur(' + blur.toFixed(2) + 'px)' : 'none';
-      p.el.style.zIndex = isSel || isFocus ? 200 : String(Math.round(depth * 100));
+      var tf = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + (isSel ? Math.max(scale, 1.15) : scale).toFixed(3) + ')';
+      var o = op.toFixed(2);
+      var z = isSel || isFocus ? '200' : String(Math.round(depth * 20));
+      // write only what changed: style writes are the main per-frame cost
+      if (p._tf !== tf) { p.el.style.transform = tf; p._tf = tf; }
+      if (p._o !== o) { p.el.style.opacity = o; p._o = o; }
+      if (p._b !== blurStep) { p.el.style.filter = blurStep ? 'blur(' + (blurStep * 1.1) + 'px)' : 'none'; p._b = blurStep; }
+      if (p._z !== z) { p.el.style.zIndex = z; p._z = z; }
     }
   }
 
@@ -165,12 +172,17 @@
       M.state.update(function (s) { s.visitedYears.push(year); }, { type: 'year' });
     }
     updateHint();
-    st = M.state.get();
-    if (!st.investigationUnlocked && st.visitedYears.length >= M.config.REQUIRED_YEARS) {
-      clearTimeout(triggerTimer);
-      triggerTimer = setTimeout(function () { if (running) M.app.triggerInvestigation(); }, 1100);
-    }
+    scheduleTrigger(1100);
     if (opts && opts.focusPanel) panel.querySelector('[data-yp="open"]').focus();
+  }
+
+  /* Start the investigation once enough years were explored. Re-checked on every
+   * return to the timeline, because leaving the screen cancels a pending trigger. */
+  function scheduleTrigger(delay) {
+    var st = M.state.get();
+    if (st.investigationUnlocked || st.visitedYears.length < M.config.REQUIRED_YEARS) return;
+    clearTimeout(triggerTimer);
+    triggerTimer = setTimeout(function () { if (running) M.app.triggerInvestigation(); }, delay);
   }
 
   function showPanel() {
@@ -269,6 +281,7 @@
       running = true; last = 0;
       measure();
       raf = requestAnimationFrame(frame);
+      scheduleTrigger(900);
     },
     stop: function () {
       running = false;

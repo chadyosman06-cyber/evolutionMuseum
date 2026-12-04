@@ -382,4 +382,16 @@
       });
     }
   };
+
+  /* Guard config.js: values outside these ranges would make the game unwinnable.
+   * Years must be reachable in the first open era; anomalies must exist. */
+  function clamp(key, min, max, fallback) {
+    var v = Number(M.config[key]);
+    var ok = isFinite(v) ? Math.round(v) : fallback;
+    var c = Math.max(min, Math.min(max, ok));
+    if (c !== M.config[key] && window.console) console.info('[MUSEUM 2046] config.' + key + ' = ' + M.config[key] + ' is out of range; using ' + c + '.');
+    M.config[key] = c;
+  }
+  clamp('REQUIRED_ANOMALIES', 1, anomalies.length, anomalies.length);
+  clamp('REQUIRED_YEARS', 1, rooms[0].to - rooms[0].from + 1, 5);
 })();

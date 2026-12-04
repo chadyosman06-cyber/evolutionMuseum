@@ -29,6 +29,36 @@ Progress is saved in `localStorage` (every access is wrapped in try/catch). If s
 
 To start over during testing, use **Journal → Reset investigation**, or run `localStorage.removeItem('m46-state')` in the console.
 
+**Shared demo PC:** when a saved investigation exists, the intro shows **Resume investigation** and **Start a new investigation** (with a confirmation) instead of ENTER THE MUSEUM. Between two players, click "Start a new investigation".
+
+**Config guards:** `REQUIRED_ANOMALIES` is clamped to 1–8 and `REQUIRED_YEARS` to 1–10, the years open in the first era. A value outside those ranges would make the game unwinnable, so the page uses the nearest valid value and says so in the console.
+
+## Before the event (checklist)
+
+- [ ] The village `index.html` exists at `VILLAGE_URL`. Right now the repo has none, so **← Village** returns a 404 until the village is added.
+- [ ] If embedded with `<iframe sandbox>`, add `allow-same-origin` (otherwise progress is not saved) and `allow-top-navigation-by-user-activation` (otherwise **← Village** cannot leave the frame). Or set `VILLAGE_TARGET: '_self'`.
+- [ ] The venue network may block Google Fonts. The page still opens at once with system fonts (fonts load without blocking rendering).
+- [ ] One player per browser tab. Two tabs on the same machine share one save, and the last write wins.
+- [ ] Run `npm test` in `tests/` after any content change.
+
+## Running the tests
+
+Browser tests live in `tests/` and are dev-only. The game itself still has no build step.
+
+```
+cd challenges/bug-dans-la-matrice/tests
+npm install
+npm test
+```
+
+The tests need Google Chrome or Microsoft Edge. They look in the usual install paths; set `CHROME_PATH` if yours is elsewhere. Each suite starts its own local server.
+
+- `journey.test.js`: the whole game, from intro to Begin again, including gating, hints, cross-references, wrong reports and the portrait rule.
+- `a11y-mobile.test.js`: keyboard-only play, 375/360px layouts, reduced motion, `file://`, blocked storage, and an iframe.
+- `premortem.test.js`: "why would it fail at the event?" It covers a content audit, the trigger lost by leaving the timeline early, Google Fonts hanging, bad config values, resume/new, corrupt saves, rapid clicking, back/forward spam during the archive, a sandboxed iframe, 320px and 200% zoom, a 6× slower CPU, two tabs, and buttons without a handler.
+
+Screenshots are written to `tests/shots/`, which git ignores.
+
 ## Files
 
 ```

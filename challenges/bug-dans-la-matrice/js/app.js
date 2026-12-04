@@ -195,6 +195,28 @@
     });
   }
 
+  /* ─────────────── intro: resume or start over (shared demo PCs) ─────────────── */
+  function hasProgress(s) { return s.visitedYears.length > 0 || s.examined.length > 0 || s.found.length > 0; }
+  function renderIntro() {
+    var s = M.state.get(), saved = hasProgress(s);
+    var q = function (k) { return document.querySelector('[data-intro="' + k + '"]'); };
+    q('enter').hidden = saved;
+    q('resume').hidden = !saved;
+    q('new').hidden = !saved;
+    var note = document.querySelector('[data-intro-note]');
+    note.hidden = !saved;
+    if (saved) {
+      note.textContent = 'Saved investigation on this device: ' + Math.min(s.found.length, M.config.REQUIRED_ANOMALIES) + '/' + M.config.REQUIRED_ANOMALIES +
+        ' anomalies, ' + s.visitedYears.length + ' years explored.';
+    }
+  }
+  function resumeTarget() {
+    var s = M.state.get();
+    if (!s.investigationUnlocked) return '#timeline';
+    if (s.archiveUnlocked) return '#archive';
+    return '#room-' + M.state.openEra();
+  }
+
   /* ─────────────── router ─────────────── */
   var ROUTES = ['intro', 'timeline', 'room-1', 'room-2', 'room-3', 'room-4', 'archive', 'journal'];
   var screens = {}, currentScreen = null, currentRoute = null, journalPushed = false, firstRoute = true;
@@ -258,7 +280,7 @@
     if (r.indexOf('room-') === 0) { M.rooms.render(r); showScreen('room', changed); }
     else if (r === 'archive') { M.rooms.renderArchive(); showScreen('archive', changed); }
     else if (r === 'timeline') { showScreen('timeline', changed); M.timeline.start(); }
-    else showScreen('intro', changed);
+    else { renderIntro(); showScreen('intro', changed); }
     markNav();
   }
 
@@ -293,6 +315,20 @@
       if (e.target.closest('[data-c="ok"]')) finishConfirm(true);
       else if (e.target.closest('[data-c="cancel"]') || e.target === this) finishConfirm(false);
     });
+    screens.intro.addEventListener('click', function (e) {
+      if (e.target.closest('[data-intro="resume"]')) { location.hash = resumeTarget(); return; }
+      if (e.target.closest('[data-intro="new"]')) {
+        confirmDialog({
+          title: 'Start a new investigation?',
+          body: 'The saved investigation on this device (anomalies, evidence, visited years) will be erased.',
+          confirmLabel: 'Start over'
+        }).then(function (ok) {
+          if (!ok) { var n = document.querySelector('[data-intro="new"]'); if (n) n.focus(); return; }
+          M.state.reset({ loopCount: 0 });
+          location.hash = '#timeline';
+        });
+      }
+    });
     $('triggerOverlay').querySelector('[data-action="investigate"]').addEventListener('click', function () {
       closeTrigger();
       location.hash = '#room-1';
@@ -305,6 +341,7 @@
     renderNav();
     M.state.on(function (s, c) {
       if (c.type === 'found' || c.type === 'investigation' || c.type === 'archive-unlocked' || c.type === 'reset') renderNav();
+      if (c.type === 'reset') renderIntro();
     });
     if (mq && mq.addEventListener) mq.addEventListener('change', function () { M.background.refresh(); });
 

@@ -180,6 +180,8 @@ main { position: relative; z-index: 2; padding-top: var(--top-h); min-height: 10
 .intro__tag { color: var(--cyan); letter-spacing: 0.3em; font-size: 0.8rem; }
 .intro__lead { font-family: var(--f-title); font-size: clamp(1.2rem, 3.2vw, 1.55rem); line-height: 1.4; }
 .intro__mission { color: var(--text-dim); max-width: 52ch; }
+.intro__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.intro__saved { font-size: 0.74rem; color: var(--text-faint); }
 
 /* ───────────── timeline ───────────── */
 .screen--timeline { height: calc(100vh - var(--top-h)); height: calc(100dvh - var(--top-h)); min-height: 520px; overflow: hidden; }
@@ -343,6 +345,7 @@ button.fact:hover { border-color: var(--line-strong); background: rgba(34, 166, 
   transition: transform 0.2s;
 }
 .journal-fab:hover { transform: translateY(-2px); }
+body[data-screen="intro"] .journal-fab { display: none; } /* never covers the intro buttons */
 .journal-fab__ring {
   --p: 0%;
   width: 36px; height: 36px; border-radius: 50%;

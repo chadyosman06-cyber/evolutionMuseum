@@ -1,0 +1,14 @@
+{
+  "name": "museum-2046-tests",
+  "private": true,
+  "description": "Dev-only browser tests for MUSEUM 2046. The game itself has no build step.",
+  "scripts": {
+    "test": "node run-all.js",
+    "test:journey": "node journey.test.js",
+    "test:a11y": "node a11y-mobile.test.js",
+    "test:premortem": "node premortem.test.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}
