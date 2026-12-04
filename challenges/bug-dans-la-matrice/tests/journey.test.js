@@ -27,19 +27,18 @@ function check(cond, msg) { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   await sleep(900);
   check(await page.evaluate(() => location.hash) === '#timeline', 'enter → #timeline');
   check(await page.$$eval('.year', (b) => b.length) === 41, '41 year buttons');
-  check((await text('#tlHint')).startsWith('Archives explored: 0/5 · Open era: 2006–2015'), 'hint 0/5 + open era');
+  check((await text('#tlHint')).startsWith('Archives explored: 0/5 · Open era: 2006–2046'), 'hint 0/5 + every era open before the attack');
   check(await page.$eval('#museumNav', (n) => n.hidden), 'nav hidden before trigger');
-  check(await page.$$eval('.year.is-sealed', (b) => b.length) === 31, '31 sealed years (only 2006–2015 open)');
+  check(await page.$$eval('.year.is-sealed', (b) => b.length) === 0, 'no sealed years before the attack');
   await page.screenshot({ path: SHOTS + '/02-timeline.png' });
 
   const clickYear = (y) => page.evaluate((y) => document.querySelector('.year[data-year="' + y + '"]').click(), y);
-  // sealed year: shows SEALED RECORD, does not count
+  // before the attack a far era is open: 2041 shows its record and counts
   await clickYear(2041); await sleep(350);
-  check((await text('[data-yp="event"]')) === 'SEALED RECORD', 'sealed year 2041 → SEALED RECORD');
-  check((await text('[data-yp="open"]')) === 'Close', 'sealed year before investigation → Close button');
-  await page.screenshot({ path: SHOTS + '/03a-sealed-year.png' });
-  check(((await st()).visitedYears || []).length === 0 && (await text('#tlHint')).startsWith('Archives explored: 0/5'), 'sealed year not counted');
-  for (const y of [2006, 2008, 2010, 2013]) { await clickYear(y); await sleep(350); }
+  check((await text('[data-yp="event"]')) !== 'SEALED RECORD' && (await text('[data-yp="open"]')) === 'Open exhibition', 'year 2041 open before the attack');
+  await page.screenshot({ path: SHOTS + '/03a-open-year.png' });
+  check(((await st()).visitedYears || []).length === 1 && (await text('#tlHint')).startsWith('Archives explored: 1/5'), 'far-era year counted');
+  for (const y of [2006, 2008, 2013]) { await clickYear(y); await sleep(350); }
   check((await text('[data-yp="event"]')).includes('Marseille'), 'panel shows 2013 record');
   await page.screenshot({ path: SHOTS + '/03-panel.png' });
   check((await text('#tlHint')).startsWith('Archives explored: 4/5'), 'hint 4/5 after 4 distinct');
@@ -51,6 +50,7 @@ function check(cond, msg) { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   await page.screenshot({ path: SHOTS + '/04-trigger.png' });
   check((await text('.overlay__lines')).includes('Your mission: discover what has been altered.'), 'typed lines');
   check((await st()).investigationUnlocked === true, 'investigationUnlocked stored');
+  check(await page.$$eval('.year.is-sealed', (b) => b.length) === 31, 'attack seals 31 years (only 2006–2015 open)');
   await page.click('[data-action="investigate"]');
   await sleep(800);
   check(await page.evaluate(() => location.hash) === '#room-1', 'investigate → #room-1');
@@ -194,7 +194,7 @@ function check(cond, msg) { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   check(s2.loopCount === 1 && s2.found.length === 0 && !s2.investigationUnlocked, 'reset with loopCount 1');
   check(await page.$eval('#museumNav', (n) => n.hidden), 'nav hidden again after loop');
   await page.evaluate(() => { location.hash = '#room-2'; }); await sleep(700);
-  check(!!(await page.$('.sealed')), 'after the loop, room II is sealed again');
+  check(!(await page.$('.sealed')) && !!(await page.$('[data-exhibit]')), 'after the loop, room II is open again (orientation)');
   // new loop: unlock the investigation and confirm the café, then check the echo counter
   await page.evaluate(() => { location.hash = '#timeline'; }); await sleep(700);
   for (const y of [2006, 2007, 2008, 2009, 2010]) { await clickYear(y); await sleep(300); }

@@ -129,8 +129,11 @@
       var m = /^room-(\d)$/.exec(roomId || '');
       return m ? Number(m[1]) : 0;
     },
+    /* Gating starts with the attack (the investigation trigger): before it, every era is open. */
+    gatingActive: function () { return state.investigationUnlocked; },
     isRoomOpen: function (roomId) {
       var i = M.state.eraIndex(roomId);
+      if (!M.state.gatingActive()) return i > 0;
       return i > 0 && i <= M.state.openEra();
     },
     isYearOpen: function (year) { return M.state.isRoomOpen(M.data.roomForYear(year)); },

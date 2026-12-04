@@ -84,13 +84,13 @@ To edit content, change `js/data.js` only. An exhibit fact can be a string or a 
 4. **Rooms I–IV**: open an exhibit, select one fact (a record line or an image detail), then **Pin as evidence** or **Report inconsistency**.
 
 ### Era gating
-The museum opens one era at a time. Rooms I–IV hide 1, 2, 2 and 3 anomalies.
+Before the attack (orientation mode), the whole museum is open: all 41 years and Rooms I–IV. When the investigation triggers, the archive seals itself and reopens one era at a time. Rooms I–IV hide 1, 2, 2 and 3 anomalies.
 
-- At the start, only Room I and the years 2006–2015 are open.
+- From the trigger on, only Room I and the years 2006–2015 are open.
 - Confirming every anomaly in a room unseals the next room and its years. A toast appears: `ROOM II UNSEALED · 2016–2020 restored`.
 - Sealed years show a dashed outline in the cloud. Selecting one shows "SEALED RECORD", and it does not count toward the 5 years.
 - Sealed rooms, including direct `#room-3` URLs, show a sealed screen that points to the room still blocking them.
-- The state is derived from the confirmed anomalies, so a reset or "Begin again" seals everything again.
+- The state is derived from the trigger and the confirmed anomalies, so a reset or "Begin again" returns to the fully open orientation museum, and the next trigger seals it again.
 
 ### Investigation aids
 - **Room counter**: the room header shows "Anomalies hidden in this room: x/y found".

@@ -216,7 +216,7 @@
 
   function updateHint() {
     var st = M.state.get();
-    var era = M.state.openEra(), last = M.data.room('room-' + era);
+    var era = M.state.gatingActive() ? M.state.openEra() : 4, last = M.data.room('room-' + era);
     var openText = ' · Open era: 2006–' + last.to;
     if (!st.investigationUnlocked) {
       hint.textContent = 'Archives explored: ' + Math.min(st.visitedYears.length, M.config.REQUIRED_YEARS) + '/' + M.config.REQUIRED_YEARS + openText;
@@ -272,7 +272,7 @@
       window.addEventListener('resize', function () { measure(); if (!running) render(); });
       M.state.on(function (s, c) {
         if (c.type === 'reset') closePanel(false);
-        if (c.type === 'reset' || c.type === 'found') refreshSealed();
+        if (c.type === 'reset' || c.type === 'found' || c.type === 'investigation') refreshSealed();
         updateHint();
       });
     },
